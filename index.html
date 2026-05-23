@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جنتي ودنيتي ❤️</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:'Cairo','Tajawal',sans-serif;direction:rtl}
+
+/* ── PAGES ── */
+.page{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#fff0f5 0%,#ffd6e7 50%,#ffc2d4 100%);
+  transition:transform .6s cubic-bezier(.77,0,.18,1),opacity .5s ease;
+  overflow-y:auto;overflow-x:hidden;
+  padding-bottom:2rem;
+}
+.page.hidden{transform:translateY(100%);opacity:0;pointer-events:none}
+.page.slide-up{transform:translateY(-110%);opacity:0;pointer-events:none}
+
+/* ── CANVAS ── */
+#hearts-canvas{position:fixed;inset:0;pointer-events:none;z-index:0}
+
+/* ── CARD ── */
+.card{
+  background:rgba(255,255,255,.55);
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.7);
+  border-radius:24px;
+  box-shadow:0 8px 40px rgba(244,100,140,.15);
+  padding:2rem 1.75rem;
+  width:90%;max-width:360px;
+  position:relative;z-index:1;
+}
+
+/* ── PIN PAGE ── */
+.lock-emoji{font-size:3.5rem;margin-bottom:.5rem;animation:bounce 1.4s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.lock-title{font-size:1.4rem;font-weight:700;color:#be185d;margin-bottom:.25rem}
+.lock-sub{font-size:.75rem;color:#fb7185;font-weight:600;margin-bottom:1.25rem}
+.pin-dots{display:flex;gap:14px;justify-content:center;margin-bottom:1.25rem}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #fda4af;background:transparent;transition:all .2s}
+.dot.filled{background:#f43f5e;border-color:#f43f5e;transform:scale(1.15)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:220px;margin:0 auto}
+.key{
+  width:100%;aspect-ratio:1;border-radius:50%;
+  border:none;cursor:pointer;font-weight:700;font-size:1.2rem;
+  background:rgba(255,255,255,.7);color:#be185d;
+  transition:transform .1s,background .15s;
+  font-family:'Cairo',sans-serif;
+}
+.key:active,.key.tapped{transform:scale(.88);background:#fce7ef}
+.key.enter{background:#f43f5e;color:#fff;font-size:1.1rem}
+.key.enter:active{background:#be185d}
+.key.del{background:rgba(253,164,174,.25);font-size:.85rem}
+.pin-err{height:18px;font-size:.72rem;color:#e11d48;font-weight:700;margin-top:.75rem;text-align:center;transition:opacity .3s}
+
+/* ── PROGRESS DOTS ── */
+.progress{display:flex;gap:8px;justify-content:center;margin:1.5rem 0 .5rem;z-index:1}
+.pdot{width:10px;height:10px;border-radius:50%;background:rgba(253,164,174,.35);transition:all .35s;cursor:pointer}
+.pdot.active{background:#f43f5e;transform:scale(1.3)}
+.pdot.done{background:#fda4af}
+
+/* ── SHARED SECTION HEADER ── */
+.sec-head{
+  text-align:center;z-index:1;padding-top:2rem;
+  width:90%;max-width:360px;
+}
+.sec-emoji{font-size:2.5rem;margin-bottom:.25rem}
+.sec-title{font-size:1.5rem;font-weight:700;color:#be185d}
+.sec-sub{font-size:.75rem;color:#fb7185;font-weight:600;margin-bottom:1.5rem;margin-top:.2rem}
+
+/* ── TIMELINE ── */
+.tl-container{
+  width:90%;max-width:360px;
+  position:relative;z-index:1;
+  padding-bottom:1rem;
+}
+.tl-line{
+  position:absolute;
+  top:0;bottom:0;
+  left:50%;transform:translateX(-50%);
+  width:2px;
+  background:linear-gradient(to bottom,transparent,#fda4af 10%,#f43f5e 90%,transparent);
+}
+.tl-item{
+  display:flex;
+  width:100%;
+  margin-bottom:1.25rem;
+  position:relative;
+  align-items:flex-start;
+}
+.tl-item:nth-child(odd){flex-direction:row;padding-left:calc(50% + 22px);padding-right:0}
+.tl-item:nth-child(even){flex-direction:row-reverse;padding-right:calc(50% + 22px);padding-left:0}
+.tl-node{
+  position:absolute;
+  left:50%;top:6px;
+  transform:translateX(-50%);
+  width:30px;height:30px;
+  background:#fff;
+  border:2px solid #fda4af;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;
+  box-shadow:0 0 0 4px rgba(253,164,174,.2);
+  z-index:2;flex-shrink:0;
+}
+.tl-box{
+  background:rgba(255,255,255,.6);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.7);
+  border-radius:14px;
+  padding:.6rem .8rem;
+  flex:1;
+}
+.tl-date{font-size:.6rem;color:#fb7185;font-weight:700;letter-spacing:.04em}
+.tl-ttl{font-size:.8rem;font-weight:700;color:#be185d;margin:.1rem 0}
+.tl-txt{font-size:.65rem;color:#9f1239;line-height:1.5;opacity:.9}
+
+/* ── NEXT BTN ── */
+.next-btn{
+  margin-top:1.5rem;z-index:1;
+  padding:.85rem 2.5rem;
+  border:none;cursor:pointer;
+  border-radius:999px;
+  background:linear-gradient(135deg,#f43f5e,#fb7185);
+  color:#fff;font-weight:700;font-size:1rem;
+  font-family:'Cairo',sans-serif;
+  box-shadow:0 4px 20px rgba(244,63,94,.35);
+  transition:transform .15s,box-shadow .15s;
+  animation:glowpulse 2s infinite;
+}
+.next-btn:active{transform:scale(.95);box-shadow:0 2px 10px rgba(244,63,94,.25)}
+@keyframes glowpulse{0%,100%{box-shadow:0 4px 20px rgba(244,63,94,.35)}50%{box-shadow:0 4px 30px rgba(244,63,94,.6)}}
+
+/* ── PHOTOS PAGE ── */
+.photo-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:14px;
+  width:90%;max-width:360px;
+  z-index:1;
+}
+.photo-slot{
+  aspect-ratio:1;border-radius:16px;
+  background:rgba(255,255,255,.55);
+  border:1.5px dashed #fda4af;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:border-color .2s,transform .1s;
+}
+.photo-slot:active{transform:scale(.97)}
+.photo-slot:has(img.loaded){border:none}
+.photo-slot img{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  object-fit:cover;border-radius:15px;
+  display:none;
+}
+.photo-slot img.loaded{display:block}
+.photo-slot .slot-lbl{
+  font-size:.65rem;color:#fda4af;font-weight:700;margin-top:.3rem;text-align:center;padding:0 4px;
+}
+.photo-slot .slot-icon{font-size:1.6rem}
+.photo-slot .del-btn{
+  position:absolute;top:5px;right:5px;
+  width:22px;height:22px;border-radius:50%;
+  background:rgba(0,0,0,.45);color:#fff;
+  border:none;cursor:pointer;font-size:.6rem;
+  display:none;align-items:center;justify-content:center;
+  z-index:10;
+}
+.photo-slot:has(img.loaded) .del-btn{display:flex}
+.photo-slot:has(img.loaded) .slot-icon,
+.photo-slot:has(img.loaded) .slot-lbl{display:none}
+.slot-caption{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,.4));
+  color:#fff;font-size:.6rem;font-weight:700;
+  text-align:center;padding:.3rem .2rem .35rem;
+  border-radius:0 0 15px 15px;
+  opacity:0;transition:opacity .2s;
+}
+.photo-slot:has(img.loaded):hover .slot-caption,
+.photo-slot:has(img.loaded):active .slot-caption{opacity:1}
+
+/* ── MESSAGE PAGE ── */
+.msg-envelope{font-size:4rem;margin-bottom:.5rem;cursor:pointer;animation:wiggle 2.5s infinite;user-select:none}
+@keyframes wiggle{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-8deg)}96%{transform:rotate(8deg)}99%{transform:rotate(-4deg)}}
+.msg-hint{font-size:.75rem;color:#fb7185;font-weight:600;margin-bottom:1.5rem}
+.msg-bubble{
+  background:rgba(255,255,255,.65);
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.7);
+  border-radius:20px;
+  padding:1.5rem;
+  width:90%;max-width:360px;
+  text-align:center;z-index:1;
+  min-height:100px;display:flex;align-items:center;justify-content:center;
+  display:none;
+  box-shadow:0 4px 24px rgba(244,100,140,.12);
+}
+.msg-bubble.visible{display:flex}
+.msg-text{font-size:1.2rem;font-weight:700;color:#be185d;line-height:1.6}
+.msg-next-btn{
+  margin-top:1rem;z-index:1;
+  padding:.6rem 1.8rem;border:2px solid #fda4af;
+  border-radius:999px;background:transparent;
+  color:#f43f5e;font-weight:700;font-size:.85rem;
+  font-family:'Cairo',sans-serif;cursor:pointer;
+  transition:background .2s,color .2s;
+}
+.msg-next-btn:hover{background:#fce7ef}
+.music-btn{
+  position:fixed;top:14px;left:14px;z-index:100;
+  width:38px;height:38px;border-radius:50%;
+  background:rgba(255,255,255,.6);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.5);
+  display:none;align-items:center;justify-content:center;
+  cursor:pointer;font-size:1rem;
+  box-shadow:0 2px 12px rgba(244,63,94,.15);
+  transition:transform .15s;
+}
+.music-btn.show{display:flex}
+.music-btn:active{transform:scale(.9)}
+
+/* ── FLOAT EMOJIS ── */
+@keyframes floatUp{
+  0%{transform:translateY(0) scale(0);opacity:0}
+  10%{opacity:1}
+  90%{opacity:.8}
+  100%{transform:translateY(-80vh) scale(1);opacity:0}
+}
+</style>
+</head>
+<body>
+
+<canvas id="hearts-canvas"></canvas>
+
+<!-- MUSIC BTN -->
+<button class="music-btn" id="music-btn" onclick="toggleMusic()">🎵</button>
+
+<audio id="audio" loop>
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<!-- ════════════════════════
+  PAGE 1 — PIN
+════════════════════════ -->
+<div class="page" id="page-pin">
+  <div class="card" style="text-align:center">
+    <div class="lock-emoji">🔒</div>
+    <div class="lock-title">جنتي ودنيتي ❤️</div>
+    <div class="lock-sub">أدخلي الرمز السري لتفتحي قلبي 🔐</div>
+
+    <div class="pin-dots">
+      <div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div>
+      <div class="dot" id="d3"></div>
+      <div class="dot" id="d4"></div>
+    </div>
+
+    <div class="keypad">
+      <button class="key" onclick="kp('1')">1</button>
+      <button class="key" onclick="kp('2')">2</button>
+      <button class="key" onclick="kp('3')">3</button>
+      <button class="key" onclick="kp('4')">4</button>
+      <button class="key" onclick="kp('5')">5</button>
+      <button class="key" onclick="kp('6')">6</button>
+      <button class="key" onclick="kp('7')">7</button>
+      <button class="key" onclick="kp('8')">8</button>
+      <button class="key" onclick="kp('9')">9</button>
+      <button class="key del" onclick="kp('del')">مسح</button>
+      <button class="key" onclick="kp('0')">0</button>
+      <button class="key enter" onclick="kp('ok')">✓</button>
+    </div>
+
+    <div class="pin-err" id="pin-err" style="opacity:0"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+  PAGE 2 — TIMELINE
+════════════════════════ -->
+<div class="page hidden" id="page-tl">
+
+  <div class="progress">
+    <div class="pdot active" id="pd1"></div>
+    <div class="pdot"        id="pd2"></div>
+    <div class="pdot"        id="pd3"></div>
+  </div>
+
+  <div class="sec-head">
+    <div class="sec-emoji">🕰️</div>
+    <div class="sec-title">حكايتنا مع الزمن</div>
+    <div class="sec-sub">من يوم ٢٥ يونيو ٢٠٢٤ — <span id="days-count">...</span> يوم من الحب</div>
+  </div>
+
+  <!-- TIMER ROW -->
+  <div style="display:flex;gap:10px;width:90%;max-width:360px;z-index:1;margin-bottom:1.25rem">
+    <div style="flex:1;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);border-radius:14px;padding:.75rem .5rem;text-align:center;border:1px solid rgba(255,255,255,.6)">
+      <div id="tv-d" style="font-size:1.6rem;font-weight:700;color:#be185d">00</div>
+      <div style="font-size:.6rem;color:#fb7185;font-weight:700">يوم</div>
+    </div>
+    <div style="flex:1;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);border-radius:14px;padding:.75rem .5rem;text-align:center;border:1px solid rgba(255,255,255,.6)">
+      <div id="tv-h" style="font-size:1.6rem;font-weight:700;color:#be185d">00</div>
+      <div style="font-size:.6rem;color:#fb7185;font-weight:700">ساعة</div>
+    </div>
+    <div style="flex:1;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);border-radius:14px;padding:.75rem .5rem;text-align:center;border:1px solid rgba(255,255,255,.6)">
+      <div id="tv-m" style="font-size:1.6rem;font-weight:700;color:#be185d">00</div>
+      <div style="font-size:.6rem;color:#fb7185;font-weight:700">دقيقة</div>
+    </div>
+    <div style="flex:1;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);border-radius:14px;padding:.75rem .5rem;text-align:center;border:1px solid rgba(255,255,255,.6)">
+      <div id="tv-s" style="font-size:1.6rem;font-weight:700;color:#be185d">00</div>
+      <div style="font-size:.6rem;color:#fb7185;font-weight:700">ثانية</div>
+    </div>
+  </div>
+
+  <!-- TIMELINE EVENTS -->
+  <div class="tl-container" id="tl-container">
+    <div class="tl-line"></div>
+    <!-- injected by JS -->
+  </div>
+
+  <button class="next-btn" onclick="goTo('page-photos','page-tl')">الصور 📸</button>
+</div>
+
+<!-- ════════════════════════
+  PAGE 3 — PHOTOS
+════════════════════════ -->
+<div class="page hidden" id="page-photos">
+
+  <div class="progress">
+    <div class="pdot done" id="pd1b"></div>
+    <div class="pdot active" id="pd2b"></div>
+    <div class="pdot"        id="pd3b"></div>
+  </div>
+
+  <div class="sec-head">
+    <div class="sec-emoji">📸</div>
+    <div class="sec-title">ألبوم حكايتنا</div>
+    <div class="sec-sub">اضغطي على أي إطار لتضيفي صورتكِ 💖</div>
+  </div>
+
+  <div class="photo-grid" id="photo-grid">
+    <!-- injected by JS -->
+  </div>
+
+  <button class="next-btn" style="margin-top:1.25rem" onclick="goTo('page-msg','page-photos')">الرسالة 💌</button>
+</div>
+
+<!-- ════════════════════════
+  PAGE 4 — MESSAGE
+════════════════════════ -->
+<div class="page hidden" id="page-msg">
+
+  <div class="progress">
+    <div class="pdot done"></div>
+    <div class="pdot done"></div>
+    <div class="pdot active"></div>
+  </div>
+
+  <div class="sec-head" style="margin-bottom:0">
+    <div class="sec-emoji" style="margin:0">💌</div>
+    <div class="sec-title">رسالة من القلب</div>
+    <div class="sec-sub">اضغطي لتفتحي رسالتك ❤️</div>
+  </div>
+
+  <div class="msg-envelope" id="envelope" onclick="revealMsg()">💌</div>
+
+  <div class="msg-bubble" id="msg-bubble">
+    <div class="msg-text" id="msg-text"></div>
+  </div>
+
+  <button class="msg-next-btn" id="msg-next-btn" onclick="revealMsg()" style="display:none;margin-top:1rem">
+    رسالة أخرى 💕
+  </button>
+
+  <button class="next-btn" onclick="goTo('page-tl','page-msg')" style="margin-top:1rem;font-size:.85rem;padding:.7rem 2rem">
+    ← العودة للبداية
+  </button>
+</div>
+
+<script>
+// ══════════════ CONFIG ══════════════
+const PIN        = "2651";
+const START_DATE = new Date(2024, 5, 25); // June 25, 2024
+
+const TIMELINE = [
+  {date:"يونيو 2024",   icon:"💫", title:"أول لقاء",       text:"اليوم الذي بدأت فيه أجمل قصة في حياتي."},
+  {date:"يوليو 2024",   icon:"💌", title:"أول رسالة",      text:"حين فتحتِ قلبكِ وأرسلتِ أجمل الكلمات."},
+  {date:"أغسطس 2024",   icon:"🌹", title:"أول اعتراف",     text:"قلتِ نعم وتوقف الزمن للحظة."},
+  {date:"ديسمبر 2024",  icon:"🎄", title:"أول عيد معاً",   text:"أجمل أعياد في حياتي كانت بجانبكِ."},
+  {date:"يونيو 2025",   icon:"🎂", title:"سنة كاملة ❤️",   text:"سنة من الحب والفرح والأحلام الجميلة."},
+  {date:"المستقبل ♾️",  icon:"🏡", title:"جنتنا الصغيرة",  text:"كل ما نحلم ببنائه معاً يداً بيد."}
+];
+
+const PHOTOS = [
+  {label:"اللحظة الأولى ✨"},
+  {label:"ضحكتكِ دنيا 🌸"},
+  {label:"معاً دائماً 💍"},
+  {label:"نبض قلبي 💓"},
+  {label:"أجمل هدية 🎁"},
+  {label:"للأبد ♾️"}
+];
+
+const MESSAGES = [
+  "i love u so much ❤️",
+  "u r my everything 💕",
+  "u r my life 🌸",
+  "i love u katkoooty 🐥",
+  "i love u katkooty and i love u my wifeyyy 💍✨",
+  "أنتِ النبض الحقيقي الذي تبتسم له أيامي 💌",
+  "أنتِ النعمة العظيمة التي لا أملك سوى الدعاء بحفظها 🕊️",
+  "أنتِ جنتي ودنيتي وكل حكايات الحب الدافئة 💖",
+  "كل يوم معكِ هو هدية لا تُقدر بثمن 🌹"
+];
+// ════════════════════════════════════
+
+// ── HEARTS CANVAS ──
+const cvs = document.getElementById('hearts-canvas');
+const ctx = cvs.getContext('2d');
+let hearts = [];
+function resizeCvs(){cvs.width=innerWidth;cvs.height=innerHeight}
+addEventListener('resize',resizeCvs);resizeCvs();
+class Heart{
+  constructor(){this.reset();this.y=Math.random()*innerHeight}
+  reset(){this.x=Math.random()*innerWidth;this.y=innerHeight+15;this.s=Math.random()*12+5;this.sp=Math.random()*1.2+.4;this.a=Math.random()*.4+.15;this.sw=Math.random()*2-1;this.t=Math.random()*100}
+  tick(){this.t+=.015;this.y-=this.sp;this.x+=Math.sin(this.t)*this.sw;if(this.y<-15)this.reset()}
+  draw(){
+    ctx.save();ctx.globalAlpha=this.a;ctx.fillStyle='#ff6b8b';
+    const x=this.x,y=this.y,s=this.s;
+    ctx.beginPath();ctx.moveTo(x,y+s/4);ctx.quadraticCurveTo(x,y,x+s/2,y);ctx.quadraticCurveTo(x+s,y,x+s,y+s/4);ctx.quadraticCurveTo(x+s,y+s*.6,x+s/2,y+s);ctx.quadraticCurveTo(x,y+s*.6,x,y+s/4);ctx.closePath();ctx.fill();ctx.restore();
+  }
+}
+for(let i=0;i<25;i++)hearts.push(new Heart());
+(function loop(){ctx.clearRect(0,0,cvs.width,cvs.height);hearts.forEach(h=>{h.tick();h.draw()});requestAnimationFrame(loop)})();
+
+// ── BURST ──
+function burst(){
+  const items=['❤️','💖','🌸','💕','✨'];
+  for(let i=0;i<14;i++){
+    const el=document.createElement('div');
+    el.textContent=items[Math.floor(Math.random()*items.length)];
+    el.style.cssText='position:fixed;font-size:1.4rem;pointer-events:none;z-index:9999;left:'+(Math.random()*80+10)+'vw;bottom:5vh;animation:floatUp '+(Math.random()*1.5+1.2)+'s ease-out forwards';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),3000);
+  }
+}
+
+// ── PIN ──
+let pin='';
+function kp(v){
+  const errEl=document.getElementById('pin-err');
+  errEl.style.opacity='0';
+  if(v==='del'){pin=pin.slice(0,-1);updateDots();return}
+  if(v==='ok'){checkPin();return}
+  if(pin.length<4){pin+=v;updateDots()}
+  if(pin.length===4)setTimeout(checkPin,250);
+}
+function updateDots(){
+  for(let i=1;i<=4;i++){
+    const d=document.getElementById('d'+i);
+    d.classList.toggle('filled',i<=pin.length);
+  }
+}
+function checkPin(){
+  if(pin===PIN){
+    burst();
+    setTimeout(()=>{
+      goTo('page-tl','page-pin');
+      document.getElementById('music-btn').classList.add('show');
+    },500);
+  } else {
+    document.getElementById('pin-err').textContent='رمز خاطئ، حاولي مجدداً 🥺';
+    document.getElementById('pin-err').style.opacity='1';
+    document.getElementById('lock-card')?.classList.add('shake');
+    pin='';setTimeout(updateDots,300);
+  }
+}
+
+// ── PAGE NAVIGATION ──
+function goTo(toId, fromId){
+  const from=document.getElementById(fromId);
+  const to=document.getElementById(toId);
+  from.classList.add('slide-up');
+  setTimeout(()=>{
+    from.classList.add('hidden');
+    from.classList.remove('slide-up');
+    to.classList.remove('hidden');
+    to.scrollTop=0;
+  },450);
+  burst();
+}
+
+// ── TIMER ──
+function pad(n){return String(n).padStart(2,'0')}
+function tickTimer(){
+  const diff=Date.now()-START_DATE.getTime();
+  const d=Math.floor(diff/86400000);
+  const h=Math.floor((diff%86400000)/3600000);
+  const m=Math.floor((diff%3600000)/60000);
+  const s=Math.floor((diff%60000)/1000);
+  document.getElementById('tv-d').textContent=pad(d);
+  document.getElementById('tv-h').textContent=pad(h);
+  document.getElementById('tv-m').textContent=pad(m);
+  document.getElementById('tv-s').textContent=pad(s);
+  document.getElementById('days-count').textContent=d;
+}
+setInterval(tickTimer,1000);tickTimer();
+
+// ── BUILD TIMELINE ──
+(function(){
+  const wrap=document.getElementById('tl-container');
+  const line=wrap.querySelector('.tl-line');
+  TIMELINE.forEach(ev=>{
+    const item=document.createElement('div');
+    item.className='tl-item';
+    item.innerHTML=
+      '<div class="tl-node">'+ev.icon+'</div>'+
+      '<div class="tl-box">'+
+        '<div class="tl-date">'+ev.date+'</div>'+
+        '<div class="tl-ttl">'+ev.title+'</div>'+
+        '<div class="tl-txt">'+ev.text+'</div>'+
+      '</div>';
+    wrap.appendChild(item);
+  });
+})();
+
+// ── BUILD PHOTOS ──
+(function(){
+  const grid=document.getElementById('photo-grid');
+  PHOTOS.forEach(function(p,i){
+    const n=i+1;
+    const slot=document.createElement('div');
+    slot.className='photo-slot';
+    slot.id='slot-'+n;
+    slot.innerHTML=
+      '<img id="pimg-'+n+'" alt="">'+
+      '<button class="del-btn" onclick="delPhoto('+n+',event)">✕</button>'+
+      '<div class="slot-icon">📷</div>'+
+      '<div class="slot-lbl">'+p.label+'</div>'+
+      '<div class="slot-caption">'+p.label+'</div>';
+    slot.onclick=function(){triggerPick(n)};
+    const inp=document.createElement('input');
+    inp.type='file';inp.accept='image/*';inp.id='inp-'+n;inp.style.display='none';
+    inp.onchange=function(e){pickPhoto(e,n)};
+    document.body.appendChild(inp);
+    grid.appendChild(slot);
+    const saved=localStorage.getItem('ph-'+n);
+    if(saved){const img=slot.querySelector('img');img.src=saved;img.classList.add('loaded')}
+  });
+})();
+
+function triggerPick(n){document.getElementById('inp-'+n).click()}
+function pickPhoto(e,n){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(ev){
+    const data=ev.target.result;
+    try{localStorage.setItem('ph-'+n,data)}catch(err){alert('الصورة كبيرة، جربي صورة أصغر')}
+    const img=document.getElementById('pimg-'+n);
+    img.src=data;img.classList.add('loaded');
+  };r.readAsDataURL(f);
+}
+function delPhoto(n,e){
+  e.stopPropagation();
+  localStorage.removeItem('ph-'+n);
+  const img=document.getElementById('pimg-'+n);
+  img.src='';img.classList.remove('loaded');
+}
+
+// ── MESSAGES ──
+let lastMsg=-1;
+function revealMsg(){
+  let idx;
+  do{idx=Math.floor(Math.random()*MESSAGES.length)}while(idx===lastMsg&&MESSAGES.length>1);
+  lastMsg=idx;
+  const bubble=document.getElementById('msg-bubble');
+  const text=document.getElementById('msg-text');
+  const nextBtn=document.getElementById('msg-next-btn');
+  bubble.classList.add('visible');
+  text.style.opacity='0';
+  setTimeout(()=>{text.textContent=MESSAGES[idx];text.style.transition='opacity .4s';text.style.opacity='1'},150);
+  nextBtn.style.display='inline-block';
+  burst();
+}
+
+// ── MUSIC ──
+let playing=false,synth=null,loop=null;
+function toggleMusic(){
+  const btn=document.getElementById('music-btn');
+  const audio=document.getElementById('audio');
+  if(!playing){
+    audio.play().then(()=>{playing=true;btn.textContent='🎶'}).catch(()=>{
+      Tone.start().then(()=>{startSynth();playing=true;btn.textContent='🎶'});
+    });
+  }else{
+    audio.pause();
+    if(loop){Tone.Transport.stop();loop.dispose();loop=null}
+    playing=false;btn.textContent='🎵';
+  }
+}
+function startSynth(){
+  synth=new Tone.PolySynth(Tone.Synth,{oscillator:{type:'sine'},envelope:{attack:.15,decay:.4,sustain:.8,release:1.8}}).toDestination();
+  synth.volume.value=-12;
+  const chords=[["C4","E4","G4"],["E4","G4","B4"],["A3","C4","E4"],["F3","A3","C4"],["C4","E4","G4"],["E4","G4","B4"],["F3","A3","C4"],["G3","B3","D4"]];
+  let i=0;
+  loop=new Tone.Loop(t=>{synth.triggerAttackRelease(chords[i++%chords.length],"1n",t)},"2n").start(0);
+  Tone.Transport.start();
+}
+</script>
+</body>
+</html>
